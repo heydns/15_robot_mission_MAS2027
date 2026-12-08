@@ -108,7 +108,7 @@ def draw_grid(model):
     ax.set_aspect("equal")
     for spine in ax.spines.values():
         spine.set_visible(False)
-    status = (f"step {model.steps} - stored {model.stored}/3 - "
+    status = (f"step {model.steps} - stored {model.stored} - "
               f"wastes not stored yet: {model.remaining_wastes()} - "
               f"failed actions: {sum(model.failed_counts.values())}")
     if model.completion_step:
