@@ -14,6 +14,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import solara  # noqa: E402
 from matplotlib.patches import Circle, Rectangle  # noqa: E402
+import mesa.visualization.solara_viz as solara_viz  # noqa: E402
 from mesa.visualization import SolaraViz, make_plot_component  # noqa: E402
 
 from agents import RobotAgent  # noqa: E402
@@ -31,8 +32,25 @@ RADIOACTIVITY_CMAP = matplotlib.colors.LinearSegmentedColormap.from_list(
 WASTE_OFFSET = {"green": (-0.28, 0.22), "yellow": (0.0, 0.22), "red": (0.28, 0.22)}
 
 
+def full_width_layout(num_components):
+    """Mesa puts every component in a half-width card by default: use the full width instead.
+
+    The cards can still be moved and resized with the mouse.
+    """
+    heights = [15, 4, 11]
+    layout, y = [], 0
+    for i in range(num_components):
+        h = heights[i] if i < len(heights) else 10
+        layout.append({"i": i, "w": 12, "h": h, "moved": False, "x": 0, "y": y})
+        y += h
+    return layout
+
+
+solara_viz.make_initial_grid_layout = full_width_layout
+
+
 def draw_grid(model):
-    fig, ax = plt.subplots(figsize=(12, 4.6))
+    fig, ax = plt.subplots(figsize=(14, 5.4))
     w, h = model.width, model.height
 
     # Radioactivity background (the true value: only the visualisation sees it).
@@ -44,12 +62,12 @@ def draw_grid(model):
         if k > 0:
             ax.axvline(x0, color="#7A869F", linewidth=1.5)
         ax.text(x0 + model.zone_width / 2, h - 0.45, label, ha="center", va="bottom",
-                color=TEXT, fontsize=10)
+                color=TEXT, fontsize=13)
 
     # Disposal cell.
     dx, dy = model.disposal_pos
     ax.add_patch(Rectangle((dx - 0.5, dy - 0.5), 1, 1, facecolor="#333333", alpha=0.85))
-    ax.text(dx, dy - 0.25, "store", ha="center", va="center", color="white", fontsize=7)
+    ax.text(dx, dy - 0.28, "store", ha="center", va="center", color="white", fontsize=9)
 
     # Wastes on the grid: one square per colour, with the count when > 1.
     counts = {}
@@ -59,10 +77,10 @@ def draw_grid(model):
             counts[key] = counts.get(key, 0) + 1
     for ((x, y), colour), n in counts.items():
         ox, oy = WASTE_OFFSET[colour]
-        ax.add_patch(Rectangle((x + ox - 0.12, y + oy - 0.12), 0.24, 0.24,
+        ax.add_patch(Rectangle((x + ox - 0.13, y + oy - 0.13), 0.26, 0.26,
                                facecolor=WASTE_COLOURS[colour], edgecolor="white", linewidth=1))
         if n > 1:
-            ax.text(x + ox, y + oy + 0.2, str(n), ha="center", va="bottom", fontsize=7, color=TEXT)
+            ax.text(x + ox, y + oy + 0.15, str(n), ha="center", va="bottom", fontsize=9, color=TEXT)
 
     # Robots: circles with a letter; what they carry is written underneath.
     per_cell = {}
@@ -72,20 +90,21 @@ def draw_grid(model):
         for i, robot in enumerate(robots):
             cx = x + (i - (len(robots) - 1) / 2) * 0.32
             cy = y - 0.12
-            ax.add_patch(Circle((cx, cy), 0.2, facecolor=WASTE_COLOURS[robot.robot_type],
+            ax.add_patch(Circle((cx, cy), 0.24, facecolor=WASTE_COLOURS[robot.robot_type],
                                 edgecolor="#222222", linewidth=1.2, zorder=3))
             ax.text(cx, cy, ROBOT_LETTER[robot.robot_type], ha="center", va="center",
-                    color="white", fontsize=8, fontweight="bold", zorder=4)
+                    color="white", fontsize=11, fontweight="bold", zorder=4)
             held = model.carried[robot.unique_id]
             if held:
                 tag = "".join(w.color[0] for w in held)
-                ax.text(cx, cy - 0.27, tag, ha="center", va="top", fontsize=7, color=TEXT, zorder=4)
+                ax.text(cx, cy - 0.28, tag, ha="center", va="top", fontsize=10, color=TEXT,
+                        fontweight="bold", zorder=4)
 
     ax.set_xlim(-0.5, w - 0.5)
     ax.set_ylim(-0.75, h + 0.3)
     ax.set_xticks(range(w))
     ax.set_yticks(range(h))
-    ax.tick_params(labelsize=7, colors="#777777", length=0)
+    ax.tick_params(labelsize=9, colors="#777777", length=0)
     ax.set_aspect("equal")
     for spine in ax.spines.values():
         spine.set_visible(False)
@@ -94,7 +113,7 @@ def draw_grid(model):
               f"failed actions: {sum(model.failed_counts.values())}")
     if model.completion_step:
         status += f" - MISSION COMPLETED in {model.completion_step} steps"
-    ax.set_title(status, loc="left", fontsize=10, color=TEXT)
+    ax.set_title(status, loc="left", fontsize=13, color=TEXT)
     fig.tight_layout()
     return fig
 
